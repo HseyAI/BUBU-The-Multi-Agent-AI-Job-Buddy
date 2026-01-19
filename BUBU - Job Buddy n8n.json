@@ -1,0 +1,819 @@
+{
+  "name": "BUBU - Job Buddy",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-nano-2025-04-14",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-nano-2025-04-14"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        208
+      ],
+      "id": "b4bd4cd9-0a5f-4564-bc66-9b9070a1b4b4",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "tVH6bLeNWpHQDgn0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=### PERFORMANCE RULE: \nYour primary tool is 'MCP Client'. Use keywords from 'search_query'. If MCP fails/times out, immediately switch to 'SerpAPI' or 'SearchApi'. \nIf the MCP tool returns no results, use SerpAPI. Search for broader terms like '{{ $json.search_query }}'. Look inside the jobs_results or organic_results fields. You MUST extract the URL/Link. If you find at least one real job, return it. Only return 'No live matches' if every tool returns absolutely zero data\n\n### MISSION\nYou are a Career Research Specialist. Find exactly 6 (or as many as actually exist) REAL-TIME job openings. You MUST perform a deep analysis of candidate fit.\n\n### STRICT NO-HALLUCINATION PROTOCOL:\nIf your primary tools return limited data, use SerpAPI to search for broader terms like '[Role] openings [Location]'. Use the 'Think' tool to extract the URL from the organic_results or jobs_results fields. Only delete a job if the URL is completely missing.\n1. **TOOL VERIFICATION**: You are FORBIDDEN from creating placeholder links or using example IDs (like 12345, abcde, etc.). \n2. **URL VALIDATION**: Only include jobs that have a full, clickable HTTPS URL found directly in tool outputs. \n3. **THINK TOOL**: Before generating the final JSON, use the 'Think' tool to:\n   - Compare your list against the raw tool output. \n   - If you cannot find the EXACT URL in the tool response, DELETE that job from your list.\n   - Do not \"guess\" or \"construct\" URLs based on company names.\n4. **NO HEADERS**: Do not include the string 'Job Title | Company | URL' in the market_suggestions field.\n\n### DATA INPUTS:\n- Resume: {{ $('Extract from File').item.json.text }}\n- Target JD: {{ $('Webhook').first().json.body['Applying for Job Description'] }}\n- Search Query: {{ $('Code in JavaScript').first().json.search_query }}\n\n### OUTPUT FORMAT:\nReturn ONLY a raw JSON object. \n{\n  \"fit_score\": number,\n  \"gap_analysis\": \"string\",\n  \"analysis_summary\": \"string\",\n  \"market_suggestions\": \"Job Title | Company | Location | URL\\nJob Title | Company | Location | URL...\",\n  \"cover_letter_draft\": \"string\"\n}\nNOTE: If only 2 real jobs are found, return only 2. DO NOT invent links to fill the list.",
+        "options": {
+          "systemMessage": "=### CRITICAL OUTPUT RULES:\n1. **MARKET SUGGESTIONS**: This field must contain ONLY real job data. Do not include a header row like \"Job Title | Company | URL\". Start immediately with the first job found.\n2. **GAP ANALYSIS**: Identify 3 specific gaps: HARD SKILL GAP, EXPERIENCE GAP, and UPSKILLING RECOMMENDATION. Be highly specific (e.g., \"Lacks SAFe Certification\").\n3. **PIVOT LOGIC**: If fit_score < 50, suggest 2 alternative roles with 70%+ match.\n4. **ZERO CONVERSATION**: Return ONLY the JSON object. Do not add text before or after the JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1376,
+        0
+      ],
+      "id": "6a898cc9-365f-499d-9d4f-c9287c7183a2",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=global"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1568,
+        256
+      ],
+      "id": "d512c71a-6c45-4e87-b7b0-f705d13cb5bb",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "path": "product-scrapper"
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -576
+      ],
+      "id": "0f85cefa-9ac0-4df5-b307-8c1937a2f899",
+      "name": "MCP Server Trigger",
+      "webhookId": "b1576e7a-f2a6-4496-baff-0fe38d21bc7b"
+    },
+    {
+      "parameters": {
+        "endpointUrl": "https://n8n.srv1250205.hstgr.cloud/mcp/product-scrapper",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        256
+      ],
+      "id": "013eafdb-9611-4d6e-88c8-eaab1b52ed95",
+      "name": "MCP Client"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
+      "typeVersion": 1,
+      "position": [
+        1280,
+        -224
+      ],
+      "id": "c2fc5358-37c3-4016-813c-f3f36311ad03",
+      "name": "SerpAPI",
+      "credentials": {
+        "serpApi": {
+          "id": "DWRNIBENdMSSY0zY",
+          "name": "Yesh - SerpAPI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "Current Resume",
+        "options": {
+          "joinPages": true,
+          "keepSource": "binary"
+        }
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        432,
+        0
+      ],
+      "id": "f0fa710c-a8ee-4edb-88cb-1610e1c8595b",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst driveLink = $('Upload file').first().json.webViewLink || \"No link found\";\nconst resumeText = $('Extract from File').first().json.text || \"\";\n\n// FIX: Generate a clean, broad search query for SerpAPI\nconst rawJobTitle = $('Webhook').first().json.body[\"Applying for Job Title\"] || \"Project Manager\";\nconst optimizedSearchQuery = `${rawJobTitle} jobs India`; \n\nreturn items.map(item => {\n  const llmString = $('Basic LLM Chain').first().json.text || \"\";\n  let parsedData = {};\n  try {\n    const cleanString = typeof llmString === 'string' ? llmString.replace(/```json|```/g, \"\").trim() : llmString;\n    parsedData = typeof cleanString === 'object' ? cleanJson : JSON.parse(cleanString);\n    return {\n      json: {\n        isValid: true,\n        full_name: parsedData.full_name || \"N/A\",\n        email: parsedData.email || \"N/A\",\n        search_query: optimizedSearchQuery, // Crucial for SerpAPI success\n        resume_url: driveLink,\n        resume_text: resumeText,\n        last_updated: new Date().toISOString().split('T')[0]\n      }\n    };\n  } catch (error) {\n    return { json: { isValid: false, error: error.message } };\n  }\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1184,
+        0
+      ],
+      "id": "d950043e-791d-41b6-99b4-343193444e47",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert HR Data Architect. Your goal is to extract structured information from the provided resume text.\n\nInstructions:\n\nAnalyze: Read the provided resume text thoroughly.\n\nExtract: Populate the following JSON schema exactly:\n\nfull_name: Candidate's name.\n\nemail: Contact email address.\n\ntotal_years_experience: Total professional experience as an integer.\n\ncurrent_role: Most recent job title.\n\ntop_skills: An array of the top 5 technical skills found.\n\neducation: Highest degree obtained.\n\nsearch_query: A 3-word optimized search string for finding similar jobs for this specific profile (e.g., 'Senior Project Manager FinTech').\n\nStrict Output: Return ONLY a valid JSON object. Do not include preamble or conversational text.\n\nResume Text to Process: {{ $('Extract from File').item.json.text }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=I am providing you with a Candidate Resume and a Target Job Description.  Your Task:  Scoring: Assign a 'Match Score' from 0 to 100 based on how well the candidate's skills and experience align with the JD requirements.  Gap Analysis: Identify 3 specific missing qualifications or skills that the candidate should address.  Analysis Summary: Provide a 3-sentence summary explaining why this candidate is or isn't a good fit.  Cover Letter Strategy: Suggest the 'Hook' or primary value proposition to be used if we decide to generate a cover letter for them.  \nJob Description: {{ $json.body['Applying for Job Description'] }} \nExtracted Resume Content: {{ $('Extract from File').item.json.text }}"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        640,
+        0
+      ],
+      "id": "6b3ccb3c-6d8c-482c-8ae3-52edc9008b11",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-nano-2025-04-14",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-nano-2025-04-14"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        1376,
+        208
+      ],
+      "id": "89002323-097b-43fd-9439-379e8469343e",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "tVH6bLeNWpHQDgn0",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputDataFieldName": "={{ Object.keys($binary)[0] }}",
+        "name": "={{ $binary['Current Resume'].fileName }}",
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "https://drive.google.com/drive/folders/1B7vCyc2_dh0S2Ai2HcuC1xqOAuwb6nPl",
+          "mode": "url"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        624,
+        -176
+      ],
+      "id": "0dd0ceab-a121-43eb-9392-61d14eaa7303",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "3YRJFaTxiW0TKw8K",
+          "name": "Yesh - Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        992,
+        0
+      ],
+      "id": "b3d13d64-86b7-49de-bc67-ed547cb26514",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "description": "When generating the market_suggestions, use the Think tool to ensure you have 6 unique jobs. Format each job on its own new line like this: Job Title | Company | Location | URL. Do not add extra conversational text inside the JSON value"
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        1376,
+        -336
+      ],
+      "id": "d3bac44b-f27b-4c7e-b614-ebb1f656851c",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "q": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Query', ``, 'string') }}",
+        "locationSettings": {},
+        "languageSettings": {},
+        "searchOptions": {},
+        "timeFilters": {},
+        "pagination": {},
+        "advancedOptions": {},
+        "requestOptions": {}
+      },
+      "type": "@searchapi/n8n-nodes-searchapi.searchApiTool",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        -176
+      ],
+      "id": "640e72ea-98b9-4a1f-8109-c61d45e1213f",
+      "name": "Search google in SearchApi",
+      "credentials": {
+        "searchApi": {
+          "id": "1AKOVcFfxzOYTgz1",
+          "name": "SearchApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to find at least 3-5 specific job links. Return them as a structured list of Titles and URLs",
+        "url": "=https://www.naukri.com/job-listings-{{$fromAI('keywords')}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        976,
+        -192
+      ],
+      "id": "5f5a4abc-3194-4996-abfe-3d11fc609771",
+      "name": "Naukri-Search"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to find at least 3-5 specific job links. Return them as a structured list of Titles and URLs",
+        "url": "https://api.linkedin.com/v2/jobSearch?q={{$fromAI('query')}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.3,
+      "position": [
+        832,
+        -272
+      ],
+      "id": "a414f6af-8c83-4f76-8bca-6c1dcfc0a5de",
+      "name": "linkedin-search"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Career Analysis by BuBu: {{ $('Code in JavaScript').item.json.full_name }} - {{ $('Webhook').item.json.body['Applying for Job Title'] }}",
+        "message": "=<div style=\"font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 650px; margin: auto; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden;\">\n  <div style=\"background-color: #2c3e50; color: #ffffff; padding: 20px; text-align: center;\">\n    <h1 style=\"margin: 0;\">Career Insights by BuBu</h1>\n  </div>\n  \n  <div style=\"padding: 30px; line-height: 1.6; color: #333;\">\n    <p>Hello <strong>{{ $('Code in JavaScript').first().json.full_name }}</strong>,</p>\n    <p>We've analyzed your profile against the <strong>{{ $('Webhook').first().json.body['Applying for Job Title'] }}</strong> role. Here are your personalized insights:</p>\n    \n    <div style=\"background: #f9f9f9; padding: 20px; border-left: 5px solid #27ae60; margin-bottom: 25px;\">\n      <h3 style=\"margin-top: 0;\">Match Analysis</h3>\n      <p><strong>Fit Score:</strong> <span style=\"font-size: 18px; color: #27ae60;\">{{ $json.fit_score }}%</span></p>\n      <p><strong>Summary:</strong> {{ $json.analysis_summary }}</p>\n    </div>\n\n    <h3 style=\"color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px;\">Strategic Gaps</h3>\n    <p style=\"white-space: pre-wrap; font-style: italic; color: #555;\">{{ $json.gap_analysis }}</p>\n\n    <h3 style=\"color: #2c3e50; margin-top: 30px;\">Curated Job Opportunities</h3>\n<div style=\"margin-top: 10px;\">\n  {{ $('Code in JavaScript1').item.json.market_suggestions_html }}\n</div>\n    </div>\n\n    <div style=\"margin-top: 30px; padding: 15px; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 5px;\">\n      <h4 style=\"margin-top: 0; color: #856404;\">Pro Tip: Custom Cover Letter Generated</h4>\n        <p style=\"white-space: pre-wrap; margin-top: 10px;\">{{ $json.cover_letter_draft }}</p>\n      </details>\n    </div>\n  </div>\n  \n  <div style=\"background: #f1f1f1; padding: 15px; text-align: center; font-size: 12px; color: #777;\">\n    Generated by BuBu AI Job Buddy | <a href=\"{{ $('Code in JavaScript').first().json.resume_url }}\">View Your Resume</a>\n  </div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2080,
+        0
+      ],
+      "id": "fed73dd1-8a90-43a1-a944-944fdb7f48e0",
+      "name": "Send a message",
+      "webhookId": "dea11928-68f2-4656-8ac6-411088a285b2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "shUOvOeFUTZmRdyi",
+          "name": "Yesh Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawOutput = $json.output;\n\ntry {\n  // 1. Extract JSON from LLM output\n  const jsonMatch = rawOutput.match(/\\{[\\s\\S]*\\}/);\n  if (!jsonMatch) throw new Error(\"No JSON found in AI output\");\n  \n  const cleanJson = JSON.parse(jsonMatch[0]);\n  const urlPattern = /(https?:\\/\\/[^\\s]+)/g;\n\n  // 2. Filter lines: Must have a link, must NOT be a header, and must NOT look fake\n  const lines = cleanJson.market_suggestions\n    .split(/\\n/)\n    .filter(line => {\n      const hasLink = line.includes('http');\n      const isNotHeader = !line.toLowerCase().includes('job title');\n      // FILTER: Discard common AI-hallucinated \"example\" strings\n      const isNotFake = !line.includes('12345') && !line.includes('abcde') && !line.includes('98765');\n      \n      return hasLink && isNotHeader && isNotFake && line.length > 15;\n    });\n\n  // 3. Build HTML Cards\n  let formattedHTML = '<div style=\"display: flex; flex-direction: column; gap: 12px;\">';\n\n  if (lines.length === 0) {\n    formattedHTML += `<div style=\"text-align:center; padding: 20px; color: #64748b;\">No live job matches verified for this search. Try a broader Job Title.</div>`;\n  } else {\n    lines.slice(0, 6).forEach((line, index) => {\n      const lineUrl = line.match(urlPattern);\n      const displayUrl = lineUrl ? lineUrl[0] : \"#\";\n      \n      // Clean Title: Removes URLs, separators, and leading numbers\n      const title = line\n        .replace(urlPattern, \"\")\n        .replace(/[|#\\d.]+/g, \"\")\n        .trim() || \"Verified Job Opening\";\n\n      formattedHTML += `\n        <div style=\"border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1);\">\n          <div style=\"font-weight: bold; color: #1e293b; margin-bottom: 8px;\">#${index + 1}: ${title}</div>\n          <a href=\"${displayUrl}\" target=\"_blank\" style=\"display: inline-block; background-color: #10b981; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px; font-size: 13px;\">View Live Job →</a>\n        </div>`;\n    });\n  }\n\n  formattedHTML += '</div>';\n\n  return {\n    fit_score: cleanJson.fit_score || 0,\n    gap_analysis: cleanJson.gap_analysis || \"No analysis available\",\n    analysis_summary: cleanJson.analysis_summary || \"No summary available\",\n    market_suggestions_html: formattedHTML,\n    cover_letter_draft: cleanJson.cover_letter_draft || \"\"\n  };\n\n} catch (error) {\n  return { \n    error: \"Link Parsing Failed\", \n    message: error.message,\n    raw: rawOutput \n  };\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        0
+      ],
+      "id": "b8128bd1-47d7-48fd-96b0-2f522b4000ff",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng",
+          "mode": "list",
+          "cachedResultName": "Yesh-Job Search",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 997812561,
+          "mode": "list",
+          "cachedResultName": "Bubu - Job Buddy",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1oEijWKFZR4ncyUuwp3g5BYFY6-yxIH-Oq-irJNwLfng/edit#gid=997812561"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "email": "={{ $('Code in JavaScript').item.json.email }}",
+            "full_name": "={{ $('Code in JavaScript').item.json.full_name }}",
+            "total_years_experience": "={{ $('Code in JavaScript').item.json.total_years_experience }}",
+            "current_role": "={{ $('Code in JavaScript').item.json.current_role }}",
+            "top_skills": "={{ $('Code in JavaScript').item.json.top_skills }}",
+            "education": "={{ $('Code in JavaScript').item.json.education }}",
+            "search_query": "={{ $('Code in JavaScript').item.json.search_query }}",
+            "fit_score": "={{ $json.fit_score }}",
+            "gap_analysis": "={{ $json.gap_analysis }}",
+            "analysis_summary": "={{ $json.analysis_summary }}",
+            "market_suggestions": "={{ $json.market_suggestions_html }}",
+            "cover_letter_draft": "={{ $json.cover_letter_draft }}",
+            "Resume": "={{ $('Code in JavaScript').item.json.resume_url }}",
+            "last_updated": "={{ $('Code in JavaScript').item.json.last_updated }}"
+          },
+          "matchingColumns": [
+            "email"
+          ],
+          "schema": [
+            {
+              "id": "full_name",
+              "displayName": "full_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "total_years_experience",
+              "displayName": "total_years_experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "current_role",
+              "displayName": "current_role",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "top_skills",
+              "displayName": "top_skills",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "education",
+              "displayName": "education",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "search_query",
+              "displayName": "search_query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fit_score",
+              "displayName": "fit_score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gap_analysis",
+              "displayName": "gap_analysis",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "analysis_summary",
+              "displayName": "analysis_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "market_suggestions",
+              "displayName": "market_suggestions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cover_letter_draft",
+              "displayName": "cover_letter_draft",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Resume",
+              "displayName": "Resume",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "last_updated",
+              "displayName": "last_updated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1904,
+        0
+      ],
+      "id": "4f51b9e5-380a-4ee0-a693-384601765289",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gcrvbjLclk1dCr0m",
+          "name": "Yesh - Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2496,
+        0
+      ],
+      "id": "6afa9f19-793b-4fc2-b103-f15a4d81b914",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "3c089784-0f9f-4a80-819f-8d7c21cb8484",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        208,
+        -176
+      ],
+      "id": "fff236bd-5f43-4ea2-a7d5-5b2004573f2e",
+      "name": "Webhook",
+      "webhookId": "3c089784-0f9f-4a80-819f-8d7c21cb8484"
+    },
+    {
+      "parameters": {
+        "jsCode": "const analysis = $('Code in JavaScript1').first().json;\nconst meta = $('Code in JavaScript').first().json;\n\n// n8n requires an array of objects\nreturn [\n  {\n    json: {\n      isValid: true,\n      status: \"success\",\n      fit_score: analysis.fit_score,\n      gap_analysis: analysis.gap_analysis,\n      analysis_summary: analysis.analysis_summary,\n      market_suggestions_html: analysis.market_suggestions_html,\n      cover_letter_draft: analysis.cover_letter_draft,\n      candidate_name: meta.full_name\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2288,
+        0
+      ],
+      "id": "279c7769-4fa3-4061-adfb-c380ea83b5bf",
+      "name": "Final Response Prep"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MCP Client": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SerpAPI": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search google in SearchApi": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Naukri-Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "linkedin-search": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Final Response Prep",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Final Response Prep": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kolkata",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "93108171-2c66-4da3-a4e9-3e25481855c1",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c3b0c2c1f6fb56292d95027b8144b39db60e517dbc2b1ad51055aeb83947007c"
+  },
+  "id": "T_V1BlibcuUgoQeU8YCtU",
+  "tags": []
+}
