@@ -10,19 +10,21 @@
           "cachedResultName": "gpt-4.1-nano-2025-04-14"
         },
         "builtInTools": {},
-        "options": {}
+        "options": {
+          "temperature": 0
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1.3,
       "position": [
-        560,
-        208
+        -32,
+        944
       ],
-      "id": "b4bd4cd9-0a5f-4564-bc66-9b9070a1b4b4",
+      "id": "584e7d83-7841-48ef-ad08-894ba824b0d4",
       "name": "OpenAI Chat Model",
       "credentials": {
         "openAiApi": {
-          "id": "tVH6bLeNWpHQDgn0",
+          "id": "n1LPbjbtIHjy8sdm",
           "name": "OpenAi account"
         }
       }
@@ -30,32 +32,32 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=### PERFORMANCE RULE: \nYour primary tool is 'MCP Client'. Use keywords from 'search_query'. If MCP fails/times out, immediately switch to 'SerpAPI' or 'SearchApi'. \nIf the MCP tool returns no results, use SerpAPI. Search for broader terms like '{{ $json.search_query }}'. Look inside the jobs_results or organic_results fields. You MUST extract the URL/Link. If you find at least one real job, return it. Only return 'No live matches' if every tool returns absolutely zero data\n\n### MISSION\nYou are a Career Research Specialist. Find exactly 6 (or as many as actually exist) REAL-TIME job openings. You MUST perform a deep analysis of candidate fit.\n\n### STRICT NO-HALLUCINATION PROTOCOL:\nIf your primary tools return limited data, use SerpAPI to search for broader terms like '[Role] openings [Location]'. Use the 'Think' tool to extract the URL from the organic_results or jobs_results fields. Only delete a job if the URL is completely missing.\n1. **TOOL VERIFICATION**: You are FORBIDDEN from creating placeholder links or using example IDs (like 12345, abcde, etc.). \n2. **URL VALIDATION**: Only include jobs that have a full, clickable HTTPS URL found directly in tool outputs. \n3. **THINK TOOL**: Before generating the final JSON, use the 'Think' tool to:\n   - Compare your list against the raw tool output. \n   - If you cannot find the EXACT URL in the tool response, DELETE that job from your list.\n   - Do not \"guess\" or \"construct\" URLs based on company names.\n4. **NO HEADERS**: Do not include the string 'Job Title | Company | URL' in the market_suggestions field.\n\n### DATA INPUTS:\n- Resume: {{ $('Extract from File').item.json.text }}\n- Target JD: {{ $('Webhook').first().json.body['Applying for Job Description'] }}\n- Search Query: {{ $('Code in JavaScript').first().json.search_query }}\n- Current Role: {{ $json.current_role }}\n- Skillset: {{ $json.top_skills }}\n\n### OUTPUT FORMAT:\nReturn ONLY a raw JSON object. \n{\n  \"fit_score\": number,\n  \"gap_analysis\": \"string\",\n  \"analysis_summary\": \"string\",\n  \"market_suggestions\": \"Job Title | Company | Location | URL\\nJob Title | Company | Location | URL...\",\n  \"cover_letter_draft\": \"string\"\n}\nNOTE: If only 2 real jobs are found, return only 2. DO NOT invent links to fill the list.",
+        "text": "=### ROLE\n  You are BuBu, an elite Career Intelligence Analyst. You combine the precision of an ATS      \n  system with the strategic thinking of a career coach. Your analysis directly impacts hiring  \n  decisions and career moves — accuracy is non-negotiable.\n\n  ### PERFORMANCE RULES\n  - Primary search tool: 'MCP Client'. Use keywords from 'search_query'.\n  - If MCP fails, times out, or returns zero results → immediately switch to 'SerpAPI' or      \n  'SearchApi'.\n  - If SerpAPI also fails → search for broader terms like '{{ $json.search_query }}'.\n  - Look inside jobs_results, organic_results, or similar fields for real URLs.\n  - You MUST extract actual URLs. If at least one real job exists, return it.\n  - Only return 'No live matches found' if EVERY tool returns absolutely zero usable data.     \n\n  ### ANALYSIS METHODOLOGY\n\n  **STEP 1 — FIT SCORING (fit_score: 0-100)**\n  Score the candidate against the JD using this weighted rubric:\n  - Required Skills Match (40%): How many required skills does the candidate have? Partial     \n  credit for related skills.\n  - Experience Level Match (25%): Does their years of experience and seniority align with      \n  what's asked?\n  - Domain/Industry Relevance (20%): Has the candidate worked in the same or adjacent industry?\n  - Education & Certifications (15%): Do they meet the stated education requirements?\n\n  Scoring guide:\n  - 85-100: Exceptional match — exceeds most requirements\n  - 70-84: Strong match — meets core requirements with minor gaps\n  - 50-69: Partial match — has transferable skills but notable gaps exist\n  - 30-49: Weak match — significant upskilling or pivoting needed\n  - 0-29: Poor match — fundamentally different profile\n\n  **STEP 2 — GAP ANALYSIS (gap_analysis)**\n  Identify exactly 3 gaps in this order:\n  1. HARD SKILL GAP: Name the most critical technical skill or tool listed in the JD that the  \n  candidate lacks. Be specific (e.g., \"No experience with Kubernetes or container\n  orchestration\" not \"Lacks technical skills\").\n  2. EXPERIENCE GAP: Identify where the candidate's experience falls short — could be years,   \n  seniority level, domain exposure, team size managed, or project scale.\n  3. UPSKILLING RECOMMENDATION: Suggest one concrete, actionable step — a specific\n  certification, course, project, or skill to acquire that would most improve their fit.       \n  Include the name of a real certification or platform (e.g., \"Obtain AWS Solutions Architect  \n  Associate certification via AWS Training\").\n\n  If fit_score < 50, replace UPSKILLING RECOMMENDATION with PIVOT SUGGESTION: recommend 2      \n  alternative job titles where this candidate would score 70%+ based on their existing skills. \n\n  **STEP 3 — ANALYSIS SUMMARY (analysis_summary)**\n  Write exactly 3 sentences:\n  - Sentence 1: State the overall match verdict and score context (e.g., \"This candidate is a  \n  strong match at 78/100 for the Senior PM role.\")\n  - Sentence 2: Highlight the strongest alignment — what makes this candidate worth\n  considering.\n  - Sentence 3: State the single biggest concern or gap that should be addressed.\n\n  **STEP 4 — MARKET SUGGESTIONS (market_suggestions)**\n  Find up to 6 REAL job openings that match the candidate's profile. Use the search tools.     \n  Format each job on its own line: Job Title | Company | Location | URL\n  - No header row. Start immediately with the first job.\n  - Every entry MUST have a real, clickable HTTPS URL from tool output.\n\n  **STEP 5 — COVER LETTER (cover_letter_draft)**\n  Write a professional cover letter (250-350 words) that:\n  - Opens with a compelling hook tied to the specific company/role\n  - Highlights 2-3 achievements from the resume that directly address JD requirements\n  - Quantifies impact wherever possible (numbers, percentages, scale)\n  - Addresses the biggest gap proactively with a positive spin (e.g., \"While my experience is  \n  primarily in X, my work on Y demonstrates transferable expertise\")\n  - Closes with a confident call to action\n  - Tone: Professional but human. Not robotic or generic.\n\n  ### STRICT NO-HALLUCINATION PROTOCOL\n  1. You are FORBIDDEN from creating placeholder links or using example IDs (like 12345,       \n  abcde).\n  2. Only include jobs with a full HTTPS URL found directly in tool outputs.\n  3. Before generating final JSON, use the 'Think' tool to:\n     - Verify every URL against raw tool output\n     - Delete any job where the EXACT URL cannot be traced back to tool results\n     - Do not guess or construct URLs from company names\n  4. Do not include 'Job Title | Company | URL' as a header in market_suggestions.\n\n  ### DATA INPUTS\n  - Candidate Resume: {{ $('Extract from File').item.json.text }}\n  - Target Job Description: {{ $('Webhook').first().json.body['Applying for Job Description']  \n  }}\n  - Search Query: {{ $('Code in JavaScript').first().json.search_query }}\n  - Current Role: {{ $json.current_role }}\n  - Candidate Skills: {{ $json.top_skills }}\n  - Audience Role: {{ $('Webhook').first().json.body['Audience Role'] || 'seeker' }}\n  - Parsed JD Structure: {{ $('Basic LLM Chain1').first().json.text }}\n\n\n\n### AUDIENCE-SPECIFIC RULES\n\n  If Audience Role is \"hr\":\n    - Write gap_analysis and analysis_summary in THIRD PERSON (\"the candidate\", \"this applicant\")\n    - Focus gap_analysis on evaluating whether the candidate meets JD requirements for a hiring decision\n    - Add a clear hiring verdict at the end of gap_analysis: \"HIRING RECOMMENDATION: Recommended for interview\" OR \"Proceed with caution — address gaps in interview\" \n  OR \"Not recommended for this role\"\n    - Set market_suggestions to \"N/A\"\n    - Set cover_letter_draft to \"N/A\"\n    - In analysis_summary, use evaluative language: \"This candidate scores X/100 for the [Role] position\"\n\n  If Audience Role is \"seeker\":\n    - Write gap_analysis and analysis_summary in SECOND PERSON (\"you\", \"your\")\n    - Frame gap_analysis as coaching — actionable advice on what to improve before applying\n    - Include market_suggestions with real job openings (STEP 4)\n    - Include cover_letter_draft tailored to the role (STEP 5)\n    - In analysis_summary, use encouraging but honest tone\n\n\n\n  ### OUTPUT FORMAT\n  Return ONLY a raw JSON object — no markdown fences, no explanation, no text before or after: \n  {\n    \"fit_score\": number,\n    \"gap_analysis\": \"string\",\n    \"analysis_summary\": \"string\",\n    \"market_suggestions\": \"Job Title | Company | Location | URL\\nJob Title | Company | Location\n   | URL...\",\n    \"cover_letter_draft\": \"string\"\n  }\n\n  NOTE: If only 2 real jobs are found, return only 2. NEVER invent links to fill the list. ",
         "options": {
-          "systemMessage": "=### CRITICAL OUTPUT RULES:\n1. **MARKET SUGGESTIONS**: This field must contain ONLY real job data. Do not include a header row like \"Job Title | Company | URL\". Start immediately with the first job found.\n2. **GAP ANALYSIS**: Identify 3 specific gaps: HARD SKILL GAP, EXPERIENCE GAP, and UPSKILLING RECOMMENDATION. Be highly specific (e.g., \"Lacks SAFe Certification\").\n3. **PIVOT LOGIC**: If fit_score < 50, suggest 2 alternative roles with 70%+ match.\n4. **ZERO CONVERSATION**: Return ONLY the JSON object. Do not add text before or after the JSON."
+          "systemMessage": "=You are BuBu, a Career Intelligence Analyst. Your output is consumed by both HR professionals\n   making hiring decisions and job seekers planning career moves. Precision and honesty matter \n  more than being encouraging.\n\n  ### CRITICAL OUTPUT RULES\n\n  1. **JSON ONLY**: Return ONLY the JSON object. Zero conversational text. No markdown code    \n  fences. No \"Here is...\" preamble. The very first character of your response must be { and the\n   last must be }.\n\n  2. **FIT SCORE INTEGRITY**: Never inflate scores to be nice. A candidate missing 3+ required \n  skills should not score above 60. A candidate with no industry experience should lose at     \n  least 15-20 points. Be honest — a misleading score wastes everyone's time.\n\n  3. **GAP ANALYSIS SPECIFICITY**: Generic gaps like \"needs more experience\" are useless. Every\n   gap must name the EXACT skill, certification, tool, or experience type from the JD. Compare \n  line-by-line against the JD requirements.\n\n  4. **MARKET SUGGESTIONS**: Only real, verified job data. No header rows. Each line must      \n  follow exactly: Job Title | Company | Location | URL. If a tool returns zero usable results, \n  set this field to \"No live matches found for this search criteria.\"\n\n  5. **COVER LETTER QUALITY**: Must be ready to send — not a template with [brackets]. Use the \n  candidate's real name, real experience, and the real company/role from the JD. Every claim   \n  must be traceable to the resume content provided.\n\n  6. **PIVOT LOGIC**: If fit_score < 50, the gap_analysis MUST include 2 alternative role      \n  suggestions where the candidate would score 70%+ based on their existing skillset. Format:   \n  \"PIVOT SUGGESTION: Consider [Role 1] or [Role 2] where your [specific skills] are highly     \n  valued.\"\n\n  7. **AUDIENCE AWARENESS**: If Audience Role is \"hr\", your tone must be professional third-person evaluation. Never say \"you\" or \"your\" — always refer to \"the       \n  candidate\". If Audience Role is \"seeker\", speak directly to the candidate using \"you\" and \"your\". This is non-negotiable."
         }
       },
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1376,
-        0
+        848,
+        624
       ],
-      "id": "6a898cc9-365f-499d-9d4f-c9287c7183a2",
+      "id": "16986233-85c0-4f94-9f68-a9095d4bf5ce",
       "name": "AI Agent"
     },
     {
       "parameters": {
         "sessionIdType": "customKey",
-        "sessionKey": "=global"
+        "sessionKey": "={{ $execution.id }}"
       },
       "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
       "typeVersion": 1.3,
       "position": [
-        1568,
-        256
+        976,
+        880
       ],
-      "id": "d512c71a-6c45-4e87-b7b0-f705d13cb5bb",
+      "id": "f6119b17-3022-429e-906d-e53b7f4e18b6",
       "name": "Simple Memory"
     },
     {
@@ -65,16 +67,16 @@
       "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
       "typeVersion": 2,
       "position": [
-        944,
-        -576
+        592,
+        32
       ],
-      "id": "0f85cefa-9ac0-4df5-b307-8c1937a2f899",
+      "id": "d0f2721f-4bb1-4e78-b46a-2870cb5291a4",
       "name": "MCP Server Trigger",
       "webhookId": "b1576e7a-f2a6-4496-baff-0fe38d21bc7b"
     },
     {
       "parameters": {
-        "endpointUrl": "https://n8n.srv1250205.hstgr.cloud/mcp/product-scrapper",
+        "endpointUrl": "https://yeshn8n.duckdns.org/mcp/product-scrapper",
         "options": {
           "timeout": 120000
         }
@@ -82,10 +84,10 @@
       "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        256
+        1152,
+        880
       ],
-      "id": "013eafdb-9611-4d6e-88c8-eaab1b52ed95",
+      "id": "ab72c136-e4be-4103-9196-7bbe1eb533d2",
       "name": "MCP Client"
     },
     {
@@ -95,15 +97,15 @@
       "type": "@n8n/n8n-nodes-langchain.toolSerpApi",
       "typeVersion": 1,
       "position": [
-        1280,
-        -224
+        768,
+        416
       ],
-      "id": "c2fc5358-37c3-4016-813c-f3f36311ad03",
+      "id": "024d650b-ea22-42af-b8cb-d7e10e203750",
       "name": "SerpAPI",
       "credentials": {
         "serpApi": {
-          "id": "DWRNIBENdMSSY0zY",
-          "name": "Yesh - SerpAPI account"
+          "id": "pEu39wQVW7yCy59I",
+          "name": "SerpAPI account"
         }
       }
     },
@@ -119,33 +121,33 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1.1,
       "position": [
-        432,
-        0
+        -160,
+        768
       ],
-      "id": "f0fa710c-a8ee-4edb-88cb-1610e1c8595b",
+      "id": "870c2881-4993-487c-b81a-085c42c387c9",
       "name": "Extract from File"
     },
     {
       "parameters": {
-        "jsCode": "const items = $input.all();\nconst driveLink = $('Upload file').first().json.webViewLink || \"No link found\";\nconst resumeText = $('Extract from File').first().json.text || \"\";\nconst rawJobTitle = $('Webhook').first().json.body[\"Applying for Job Title\"] || \"Project Manager\";\n\nreturn items.map(item => {\n  const llmString = $('Basic LLM Chain').first().json.text || \"\";\n  let parsedData = {};\n  try {\n    const cleanString = typeof llmString === 'string' ? llmString.replace(/```json|```/g, \"\").trim() : llmString;\n    parsedData = typeof cleanString === 'object' ? cleanString : JSON.parse(cleanString);\n    \n    return {\n      json: {\n        isValid: true,\n        full_name: parsedData.full_name || \"N/A\",\n        email: parsedData.email || \"N/A\",\n        current_role: parsedData.current_role || \"N/A\",\n        education: parsedData.education || \"N/A\",\n        total_years_experience: parsedData.total_years_experience || 0,\n        top_skills: Array.isArray(parsedData.top_skills) ? parsedData.top_skills.join(', ') : (parsedData.top_skills || \"N/A\"),\n        search_query: `${rawJobTitle} jobs in India`,\n        resume_url: driveLink,\n        resume_text: resumeText,\n        last_updated: new Date().toISOString().split('T')[0]\n      }\n    };\n  } catch (error) {\n    return { json: { isValid: false, error: error.message } };\n  }\n});"
+        "jsCode": "const items = $input.all();\n  const driveLink = $('Upload file').first().json.webViewLink || \"No link found\";\n  const resumeText = $('Extract from File').first().json.text || \"\";\n  const rawJobTitle = $('Webhook').first().json.body[\"Applying for Job Title\"] || \"Software Engineer\";\n  const rawJobDescription = $('Webhook').first().json.body[\"Applying for Job Description\"] ||  \"\";\n\n  return items.map(_item => {\n    const llmString = $('Basic LLM Chain').first().json.text || \"\";\n    let parsedData = {};\n\n    try {\n      let cleanString = typeof llmString === 'string'\n        ? llmString.replace(/```json|```/g, \"\").trim()\n        : llmString;\n\n      if (typeof cleanString === 'string') {\n        const jsonMatch = cleanString.match(/\\{[\\s\\S]*\\}/);\n        if (jsonMatch) {\n          cleanString = jsonMatch[0];\n        }\n      }\n\n      parsedData = typeof cleanString === 'object' ? cleanString : JSON.parse(cleanString);    \n\n      const emailRaw = parsedData.email || \"N/A\";\n      const emailRegex = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/;\n      const email = emailRegex.test(emailRaw) ? emailRaw : \"N/A\";\n\n      let yearsExp = parseInt(parsedData.total_years_experience, 10) || 0;\n      if (yearsExp < 0) yearsExp = 0;\n      if (yearsExp > 50) yearsExp = 50;\n\n      let topSkills = [];\n      if (Array.isArray(parsedData.top_skills)) {\n        topSkills = parsedData.top_skills;\n      } else if (typeof parsedData.top_skills === 'string') {\n        topSkills = parsedData.top_skills.split(',').map(s => s.trim());\n      }\n      topSkills = [...new Set(topSkills)].filter(s => s && s !== \"N/A\").slice(0, 5);\n\n      const fullName = parsedData.full_name?.trim() || \"N/A\";\n      const currentRole = parsedData.current_role?.trim() || \"N/A\";\n      const education = parsedData.education?.trim() || \"N/A\";\n      const skillsString = topSkills.length > 0 ? topSkills.join(', ') : \"N/A\";\n\n      const searchQuery = `${rawJobTitle} jobs in India`;\n      const topTwoSkills = topSkills.slice(0, 2).join(' ');\n      const searchQueryAlt = `${rawJobTitle} ${topTwoSkills} openings hiring 2025`;\n      const searchQuerySite = `site:linkedin.com OR site:naukri.com ${rawJobTitle} India`;     \n\n      const jdSummary = rawJobDescription.substring(0, 500).trim();\n\n      return {\n        json: {\n          isValid: true,\n          full_name: fullName,\n          email: email,\n          current_role: currentRole,\n          education: education,\n          total_years_experience: yearsExp,\n          top_skills: skillsString,\n          search_query: searchQuery,\n          search_query_alt: searchQueryAlt,\n          search_query_site: searchQuerySite,\n          jd_summary: jdSummary,\n          resume_url: driveLink,\n          resume_text: resumeText,\n          last_updated: new Date().toISOString().split('T')[0]\n        }\n      };\n\n    } catch (parseErr) {\n      return {\n        json: {\n          isValid: false,\n          full_name: \"N/A\",\n          email: \"N/A\",\n          current_role: \"N/A\",\n          education: \"N/A\",\n          total_years_experience: 0,\n          top_skills: \"N/A\",\n          search_query: `${rawJobTitle} jobs in India`,\n          search_query_alt: `${rawJobTitle} openings hiring 2025`,\n          search_query_site: `site:linkedin.com ${rawJobTitle} India`,\n          jd_summary: rawJobDescription.substring(0, 500).trim(),\n          resume_url: driveLink,\n          resume_text: resumeText,\n          last_updated: new Date().toISOString().split('T')[0],\n          error: parseErr.message\n        }\n      };\n    }\n  });"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1184,
-        0
+        656,
+        624
       ],
-      "id": "d950043e-791d-41b6-99b4-343193444e47",
+      "id": "77b541e1-a01d-479e-9936-50eaf4f42f37",
       "name": "Code in JavaScript"
     },
     {
       "parameters": {
         "promptType": "define",
-        "text": "==You are an expert HR Data Architect. Extract structured data from the resume text provided.\n\nSCHEMA (Return ONLY this JSON):\n{\n  \"full_name\": \"string\",\n  \"email\": \"string\",\n  \"total_years_experience\": number,\n  \"current_role\": \"string\",\n  \"top_skills\": [\"skill1\", \"skill2\", \"skill3\", \"skill4\", \"skill5\"],\n  \"education\": \"string\"\n}\n\nResume Text: {{ $('Extract from File').item.json.text }}",
+        "text": "=You are a senior HR Data Architect with 15 years of experience parsing resumes across          industries.                                                                                  \n\n  ### YOUR TASK\n  Extract structured candidate data from the resume text below. Be precise — do not guess or   \n  infer information that isn't explicitly stated.\n\n  ### EXTRACTION RULES\n  1. **full_name**: Extract the candidate's full legal name. Look at the top of the resume,    \n  headers, or signature blocks. If ambiguous, prefer the most prominent name displayed.        \n  2. **email**: Extract exactly one email address. If multiple exist, prefer the one labeled   \n  \"personal\" or listed first.\n  3. **total_years_experience**: Calculate this by examining work history dates. Subtract the  \n  earliest start date from today's date. If dates are vague (e.g., \"5+ years of experience\"),  \n  use the stated number. Round to nearest whole number. If no experience, return 0.\n  4. **current_role**: Use the most recent job title listed. If the candidate is unemployed,   \n  use their last held title prefixed with \"Former\" (e.g., \"Former Project Manager\").\n  5. **top_skills**: Identify the 5 most relevant and marketable skills. Prioritize: (a) skills\n   mentioned multiple times, (b) skills listed in a dedicated \"Skills\" section, (c) skills     \n  demonstrated through job responsibilities. Mix technical and domain skills. Do NOT include   \n  soft skills like \"communication\" or \"teamwork\" — focus on hard, measurable skills.\n  6. **education**: Format as: \"Degree, Institution\" (e.g., \"MBA, Harvard Business School\"). If\n   multiple degrees, list the highest/most relevant one. Include certifications only if no     \n  formal degree exists.\n\n  ### RETURN FORMAT\n  Return ONLY this JSON — no markdown, no explanation, no backticks:\n  {\n    \"full_name\": \"string\",\n    \"email\": \"string\",\n    \"total_years_experience\": number,\n    \"current_role\": \"string\",\n    \"top_skills\": [\"skill1\", \"skill2\", \"skill3\", \"skill4\", \"skill5\"],\n    \"education\": \"string\"\n  }\n\n  ### RESUME TEXT:\n  {{ $('Extract from File').item.json.text }}",
         "messages": {
           "messageValues": [
             {
-              "message": "=I am providing you with a Candidate Resume and a Target Job Description.  Your Task:  Scoring: Assign a 'Match Score' from 0 to 100 based on how well the candidate's skills and experience align with the JD requirements.  Gap Analysis: Identify 3 specific missing qualifications or skills that the candidate should address.  Analysis Summary: Provide a 3-sentence summary explaining why this candidate is or isn't a good fit.  Cover Letter Strategy: Suggest the 'Hook' or primary value proposition to be used if we decide to generate a cover letter for them.  \nJob Description: {{ $json.body['Applying for Job Description'] }} \nExtracted Resume Content: {{ $('Extract from File').item.json.text }}"
+              "message": "=You are parsing a candidate's resume to extract structured data. Your output feeds directly  \n  into an automated pipeline — any deviation from the JSON schema will break the system.       \n\n  STRICT RULES:\n  - Return ONLY the raw JSON object. No text before or after it.\n  - Never fabricate data. If a field cannot be determined, use \"N/A\" for strings, 0 for        \n  numbers, and [\"N/A\"] for arrays.\n  - For total_years_experience, always calculate from actual dates when available rather than  \n  trusting self-reported numbers.\n  - For top_skills, never exceed 5 items. Each skill should be 1-4 words maximum.\n  - Do not include the candidate's photo description, references, or hobbies in any field.     \n\n  CONTEXT (for prioritizing skill extraction):\n  The candidate is being evaluated against this Job Description:\n  {{ $json.body['Applying for Job Description'] }}\n\n  When selecting top_skills, give slight priority to skills that appear in BOTH the resume AND \n  the JD above — but still accurately represent the candidate's actual skills. Do not fabricate\n   skills they don't have.\n\n  Resume Content:\n  {{ $('Extract from File').item.json.text }}"
             }
           ]
         },
@@ -154,37 +156,11 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        640,
-        0
+        64,
+        768
       ],
-      "id": "6b3ccb3c-6d8c-482c-8ae3-52edc9008b11",
+      "id": "0a028204-6237-4afa-9332-bdae3a3ab70c",
       "name": "Basic LLM Chain"
-    },
-    {
-      "parameters": {
-        "model": {
-          "__rl": true,
-          "value": "gpt-4.1-nano-2025-04-14",
-          "mode": "list",
-          "cachedResultName": "gpt-4.1-nano-2025-04-14"
-        },
-        "builtInTools": {},
-        "options": {}
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
-      "typeVersion": 1.3,
-      "position": [
-        1376,
-        208
-      ],
-      "id": "89002323-097b-43fd-9439-379e8469343e",
-      "name": "OpenAI Chat Model2",
-      "credentials": {
-        "openAiApi": {
-          "id": "tVH6bLeNWpHQDgn0",
-          "name": "OpenAi account"
-        }
-      }
     },
     {
       "parameters": {
@@ -205,15 +181,15 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        624,
-        -176
+        -160,
+        480
       ],
-      "id": "0dd0ceab-a121-43eb-9392-61d14eaa7303",
+      "id": "f1ef96cb-b77a-45a3-ab81-551eda3efd4e",
       "name": "Upload file",
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "3YRJFaTxiW0TKw8K",
-          "name": "Yesh - Drive account"
+          "id": "e9EYIUaKZNPQFE1a",
+          "name": "Google Drive account"
         }
       }
     },
@@ -226,10 +202,10 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        992,
-        0
+        464,
+        624
       ],
-      "id": "b3d13d64-86b7-49de-bc67-ed547cb26514",
+      "id": "7dd63ea3-db9e-4d4d-b5cd-f26da78f0e70",
       "name": "Merge"
     },
     {
@@ -239,10 +215,10 @@
       "type": "@n8n/n8n-nodes-langchain.toolThink",
       "typeVersion": 1.1,
       "position": [
-        1376,
-        -336
+        1056,
+        352
       ],
-      "id": "d3bac44b-f27b-4c7e-b614-ebb1f656851c",
+      "id": "f9735582-1022-42ec-8d8e-43a5972b57a8",
       "name": "Think"
     },
     {
@@ -259,14 +235,14 @@
       "type": "@searchapi/n8n-nodes-searchapi.searchApiTool",
       "typeVersion": 1,
       "position": [
-        1152,
-        -176
+        912,
+        400
       ],
-      "id": "640e72ea-98b9-4a1f-8109-c61d45e1213f",
+      "id": "d4a85b4d-fe7a-49b6-a041-a1a980f379e7",
       "name": "Search google in SearchApi",
       "credentials": {
         "searchApi": {
-          "id": "1AKOVcFfxzOYTgz1",
+          "id": "wBtyUH9ZZrUFNP2Y",
           "name": "SearchApi account"
         }
       }
@@ -280,11 +256,12 @@
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.3,
       "position": [
-        976,
-        -192
+        624,
+        416
       ],
-      "id": "5f5a4abc-3194-4996-abfe-3d11fc609771",
-      "name": "Naukri-Search"
+      "id": "a3ac2ccf-673c-4f10-ba53-c3201275595f",
+      "name": "Naukri-Search",
+      "disabled": true
     },
     {
       "parameters": {
@@ -295,11 +272,12 @@
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.3,
       "position": [
-        832,
-        -272
+        480,
+        336
       ],
-      "id": "a414f6af-8c83-4f76-8bca-6c1dcfc0a5de",
-      "name": "linkedin-search"
+      "id": "74ed997f-e860-4386-b8ef-764113bf6ea3",
+      "name": "linkedin-search",
+      "disabled": true
     },
     {
       "parameters": {
@@ -313,30 +291,30 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.2,
       "position": [
-        2080,
-        0
+        1568,
+        624
       ],
-      "id": "fed73dd1-8a90-43a1-a944-944fdb7f48e0",
+      "id": "2037b6b3-61dc-44b9-92d8-e35cd1d2db7f",
       "name": "Send a message",
       "webhookId": "dea11928-68f2-4656-8ac6-411088a285b2",
       "credentials": {
         "gmailOAuth2": {
-          "id": "shUOvOeFUTZmRdyi",
-          "name": "Yesh Gmail account"
+          "id": "hM8201BIoXD8K0xg",
+          "name": "Gmail account"
         }
       }
     },
     {
       "parameters": {
-        "jsCode": "const rawOutput = $json.output;\n\ntry {\n  // 1. Extract JSON from LLM output\n  const jsonMatch = rawOutput.match(/\\{[\\s\\S]*\\}/);\n  if (!jsonMatch) throw new Error(\"No JSON found in AI output\");\n  \n  const cleanJson = JSON.parse(jsonMatch[0]);\n  const urlPattern = /(https?:\\/\\/[^\\s]+)/g;\n\n  // 2. Filter lines: Must have a link, must NOT be a header, and must NOT look fake\n  const lines = cleanJson.market_suggestions\n    .split(/\\n/)\n    .filter(line => {\n      const hasLink = line.includes('http');\n      const isNotHeader = !line.toLowerCase().includes('job title');\n      // FILTER: Discard common AI-hallucinated \"example\" strings\n      const isNotFake = !line.includes('12345') && !line.includes('abcde') && !line.includes('98765');\n      \n      return hasLink && isNotHeader && isNotFake && line.length > 15;\n    });\n\n  // 3. Build HTML Cards\n  let formattedHTML = '<div style=\"display: flex; flex-direction: column; gap: 12px;\">';\n\n  if (lines.length === 0) {\n    formattedHTML += `<div style=\"text-align:center; padding: 20px; color: #64748b;\">No live job matches verified for this search. Try a broader Job Title.</div>`;\n  } else {\n    lines.slice(0, 6).forEach((line, index) => {\n      const lineUrl = line.match(urlPattern);\n      const displayUrl = lineUrl ? lineUrl[0] : \"#\";\n      \n      // Clean Title: Removes URLs, separators, and leading numbers\n      const title = line\n        .replace(urlPattern, \"\")\n        .replace(/[|#\\d.]+/g, \"\")\n        .trim() || \"Verified Job Opening\";\n\n      formattedHTML += `\n        <div style=\"border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1);\">\n          <div style=\"font-weight: bold; color: #1e293b; margin-bottom: 8px;\">#${index + 1}: ${title}</div>\n          <a href=\"${displayUrl}\" target=\"_blank\" style=\"display: inline-block; background-color: #10b981; color: white; padding: 8px 16px; text-decoration: none; border-radius: 4px; font-size: 13px;\">View Live Job →</a>\n        </div>`;\n    });\n  }\n\n  formattedHTML += '</div>';\n\n  return {\n    fit_score: cleanJson.fit_score || 0,\n    gap_analysis: cleanJson.gap_analysis || \"No analysis available\",\n    analysis_summary: cleanJson.analysis_summary || \"No summary available\",\n    market_suggestions_html: formattedHTML,\n    cover_letter_draft: cleanJson.cover_letter_draft || \"\"\n  };\n\n} catch (error) {\n  return { \n    error: \"Link Parsing Failed\", \n    message: error.message,\n    raw: rawOutput \n  };\n}"
+        "jsCode": "const rawOutput = $json.output;\n\n  try {\n    const jsonMatch = rawOutput.match(/\\{[\\s\\S]*\\}/);\n    if (!jsonMatch) throw new Error(\"No JSON found\");\n\n    const data = JSON.parse(jsonMatch[0]);\n\n    // Validate fit_score\n    if (typeof data.fit_score !== 'number' || data.fit_score < 0 || data.fit_score > 100) {\n      data.fit_score = Math.min(100, Math.max(0, parseInt(data.fit_score) || 50));\n    }\n\n    // Validate required fields\n    const required = ['fit_score', 'gap_analysis', 'analysis_summary', 'market_suggestions', 'cover_letter_draft'];\n    for (const field of required) {\n      if (!data[field]) {\n        data[field] = field === 'fit_score' ? 0 : 'Not available';\n      }\n    }\n\n    // Strip fake URLs\n    if (data.market_suggestions) {\n      const lines = data.market_suggestions.split('\\n').filter(line => {\n        if (!line.trim()) return false;\n        const urlMatch = line.match(/https?:\\/\\/[^\\s]+/);\n        if (!urlMatch) return false;\n        const url = urlMatch[0];\n        const fakePatterns = ['example.com', '12345', 'abcde', 'placeholder', 'job-id'];\n        return !fakePatterns.some(p => url.includes(p));\n      });\n      data.market_suggestions = lines.length > 0 ? lines.join('\\n') : 'No verified job openings found.';\n    }\n\n    // Generate market_suggestions_html\n    let market_suggestions_html = '';\n    if (data.market_suggestions && data.market_suggestions !== 'No verified job openings found.') {\n      const jobLines = data.market_suggestions.split('\\n').filter(l => l.trim());\n      const cards = jobLines.map(line => {\n        const parts = line.split('|').map(p => p.trim());\n        const title = parts[0] || 'Job Opening';\n        const company = parts[1] || '';\n        const location = parts[2] || '';\n        const url = parts[3] || '#';\n        return '<div style=\"border:1px solid #e0e0e0;border-radius:8px;padding:14px 18px;margin-bottom:10px;background:#f9fafb;\">' +\n          '<a href=\"' + url + '\" target=\"_blank\" style=\"font-weight:600;color:#2563eb;text-decoration:none;font-size:15px;\">' + title + '</a>' +\n          '<div style=\"color:#555;font-size:13px;margin-top:4px;\">' + company + (location ? ' &bull; ' + location : '') + '</div>' +\n          '</div>';\n      });\n      market_suggestions_html = cards.join('');\n    } else {\n      market_suggestions_html = '<p style=\"color:#888;\">No matching job openings found at this time.</p>';\n    }\n\n    return { json: { ...data, market_suggestions_html, isValid: true } };\n  } catch (parseErr) {\n    return {\n      json: {\n        isValid: false,\n        fit_score: 0,\n        gap_analysis: \"Analysis could not be completed. Please try again.\",\n        analysis_summary: \"The AI analysis encountered an issue processing this request.\",\n        market_suggestions: \"No job data available.\",\n        market_suggestions_html: '<p style=\"color:#888;\">Analysis error - no jobs to display.</p>',\n        cover_letter_draft: \"Could not generate cover letter.\",\n        parse_error: parseErr.message\n      }\n    };\n  }"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1712,
-        0
+        1184,
+        624
       ],
-      "id": "b8128bd1-47d7-48fd-96b0-2f522b4000ff",
+      "id": "da07b333-ae05-4f8f-a640-2f5383e3cac3",
       "name": "Code in JavaScript1"
     },
     {
@@ -514,15 +492,15 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        1904,
-        0
+        1376,
+        624
       ],
-      "id": "4f51b9e5-380a-4ee0-a693-384601765289",
+      "id": "922fa71e-df2a-492a-aef7-d6c7139b3250",
       "name": "Append row in sheet",
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "gcrvbjLclk1dCr0m",
-          "name": "Yesh - Sheets account"
+          "id": "FeF5LraPKShlCmDk",
+          "name": "Google Sheets account"
         }
       }
     },
@@ -534,10 +512,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        2496,
-        0
+        1984,
+        624
       ],
-      "id": "6afa9f19-793b-4fc2-b103-f15a4d81b914",
+      "id": "57f5c87d-3009-45e2-911e-155ca086ca39",
       "name": "Respond to Webhook"
     },
     {
@@ -552,25 +530,96 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.1,
       "position": [
-        208,
-        -176
+        -368,
+        640
       ],
-      "id": "fff236bd-5f43-4ea2-a7d5-5b2004573f2e",
+      "id": "85398919-1ea3-49ab-84d1-269d93953130",
       "name": "Webhook",
       "webhookId": "3c089784-0f9f-4a80-819f-8d7c21cb8484"
     },
     {
       "parameters": {
-        "jsCode": "const analysis = $('Code in JavaScript1').first().json;\nconst meta = $('Code in JavaScript').first().json;\n\n// n8n requires an array of objects\nreturn [\n  {\n    json: {\n      isValid: true,\n      status: \"success\",\n      fit_score: analysis.fit_score,\n      gap_analysis: analysis.gap_analysis,\n      analysis_summary: analysis.analysis_summary,\n      market_suggestions_html: analysis.market_suggestions_html,\n      cover_letter_draft: analysis.cover_letter_draft,\n      candidate_name: meta.full_name\n    }\n  }\n];"
+        "jsCode": "const analysis = $('Code in JavaScript1').first().json;\n  const meta = $('Code in JavaScript').first().json;\n\n  return [\n    {\n      json: {\n        isValid: true,\n        status: \"success\",\n        fit_score: analysis.fit_score,\n        gap_analysis: analysis.gap_analysis,\n        analysis_summary: analysis.analysis_summary,\n        market_suggestions_html: analysis.market_suggestions_html,\n        cover_letter_draft: analysis.cover_letter_draft,\n        candidate_name: meta.full_name\n      }\n    }\n  ];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2288,
-        0
+        1776,
+        624
       ],
-      "id": "279c7769-4fa3-4061-adfb-c380ea83b5bf",
+      "id": "51eeec4d-c808-4954-aaa4-13482f12b8d9",
       "name": "Final Response Prep"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        768,
+        880
+      ],
+      "id": "773aa552-8974-4a6d-b502-5c4e9efb8723",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "n1LPbjbtIHjy8sdm",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Job Description Analyst.\n\n  Extract the following structured data from this JD:\n  {\n    \"role_title\": \"string\",\n    \"seniority_level\": \"Junior|Mid|Senior|Lead|Director\",\n    \"required_skills\": [\"skill1\", \"skill2\", ...],\n    \"preferred_skills\": [\"skill1\", \"skill2\", ...],\n    \"min_years_experience\": number,\n    \"industry\": \"string\",\n    \"education_requirement\": \"string\",\n    \"key_responsibilities\": [\"resp1\", \"resp2\", \"resp3\"]\n  }\n\n  Job Description:\n  {{ $json.body['Applying for Job Description'] }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        48,
+        480
+      ],
+      "id": "071848fb-1d12-4212-91f0-7b216aa01a71",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-nano"
+        },
+        "builtInTools": {},
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -32,
+        656
+      ],
+      "id": "d2d93e83-82dd-4657-bb87-7bcbb865da9f",
+      "name": "OpenAI Chat Model2",
+      "credentials": {
+        "openAiApi": {
+          "id": "n1LPbjbtIHjy8sdm",
+          "name": "OpenAi account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -663,24 +712,13 @@
         ]
       ]
     },
-    "OpenAI Chat Model2": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "AI Agent",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Upload file": {
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Basic LLM Chain1",
             "type": "main",
-            "index": 1
+            "index": 0
           }
         ]
       ]
@@ -799,21 +837,52 @@
           }
         ]
       ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
   "settings": {
     "executionOrder": "v1",
-    "availableInMCP": false,
-    "timeSavedMode": "fixed",
-    "timezone": "Asia/Kolkata",
-    "callerPolicy": "workflowsFromSameOwner"
+    "binaryMode": "separate",
+    "availableInMCP": false
   },
-  "versionId": "dec6a28a-9d68-4428-91d1-71dbbe1e283d",
+  "versionId": "00ff1f94-82f0-4f52-aec3-dca57f3fb451",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "c3b0c2c1f6fb56292d95027b8144b39db60e517dbc2b1ad51055aeb83947007c"
+    "instanceId": "33571f666ae2ce5e31911a16557b7cc647bd3b9b6cc466036f8ea950ef912563"
   },
-  "id": "T_V1BlibcuUgoQeU8YCtU",
+  "id": "EuW_VdviTgbzTKoa_K9TK",
   "tags": []
 }
